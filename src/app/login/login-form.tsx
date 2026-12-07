@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { loginAction, type LoginState } from "./actions";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
@@ -20,9 +21,7 @@ export function LoginForm() {
           placeholder="EMP1050 or name@company.lk"
         />
       </Field>
-      <Field label="Password">
-        <Input name="password" type="password" autoComplete="current-password" required maxLength={256} />
-      </Field>
+      <PasswordField label="Password" name="password" autoComplete="current-password" required maxLength={256} />
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>

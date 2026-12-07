@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { changePasswordAction, type PasswordState } from "./actions";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { PasswordField } from "@/components/password-field";
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState<PasswordState, FormData>(changePasswordAction, {});
@@ -18,15 +19,17 @@ export function PasswordForm() {
           </ul>
         </Alert>
       ) : null}
-      <Field label="Current password">
-        <Input name="current" type="password" autoComplete="current-password" required maxLength={256} />
-      </Field>
-      <Field label="New password" hint="At least 12 characters. A short sentence works well.">
-        <Input name="next" type="password" autoComplete="new-password" required minLength={12} maxLength={128} />
-      </Field>
-      <Field label="Confirm new password">
-        <Input name="confirm" type="password" autoComplete="new-password" required minLength={12} maxLength={128} />
-      </Field>
+      <PasswordField label="Current password" name="current" autoComplete="current-password" required maxLength={256} />
+      <PasswordField
+        label="New password"
+        hint="At least 12 characters. A short sentence works well."
+        name="next"
+        autoComplete="new-password"
+        required
+        minLength={12}
+        maxLength={128}
+      />
+      <PasswordField label="Confirm new password" name="confirm" autoComplete="new-password" required minLength={12} maxLength={128} />
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Saving…" : "Change password"}
       </Button>
