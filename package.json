@@ -7,17 +7,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:int": "vitest run --config vitest.int.config.mts",
-    "bootstrap": "tsx scripts/bootstrap-hr.ts",
+    "bootstrap": "tsx --env-file-if-exists=.env scripts/bootstrap-hr.ts",
     "postinstall": "prisma generate",
     "generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "db:provision-app-role": "tsx scripts/provision-app-role.ts",
-    "seed:demo": "tsx --env-file=.env scripts/seed-demo.ts"
+    "db:provision-app-role": "tsx --env-file-if-exists=.env scripts/provision-app-role.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
