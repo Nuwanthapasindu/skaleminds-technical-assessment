@@ -57,14 +57,16 @@ npm run dev          # http://localhost:3000
 
 ## Try it
 
-Sign in with an employee number. These accounts come from `npm run seed:demo`:
+Sign in with an employee number. These are dummy passwords for local testing. The HR
+account comes from `npm run bootstrap` (`HR_BOOTSTRAP_PASSWORD` in `.env`), the others
+from `npm run seed:demo`:
 
 | Role | Employee number | Password |
 | --- | --- | --- |
 | Employee | `EMP9001` | `Demo@Leave2026` |
 | Reporting manager of EMP9001 | `EMP1007` | `Demo@Leave2026` |
 | General manager | `EMP1001` | `Demo@Leave2026` |
-| HR manager | `EMP1002` | `HR_BOOTSTRAP_PASSWORD` from your `.env` (you change it at first sign-in) |
+| HR manager | `EMP1002` | `Password@1234` (you are asked to choose a new one at first sign-in) |
 
 A short tour:
 

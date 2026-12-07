@@ -39,7 +39,7 @@ async function main() {
   }
   const { empNo, name, email, password } = parsed.data;
 
-  if (isProduction && /change-me/i.test(password)) {
+  if (isProduction && (/change-me/i.test(password) || password === "Password@1234")) {
     throw new Error("HR_BOOTSTRAP_PASSWORD is still the .env.example placeholder; refusing to run in production");
   }
   const problems = validatePassword(password, { empNo, name, email });
