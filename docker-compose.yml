@@ -1,0 +1,33 @@
+# The database is hosted on Supabase, so there is no database container.
+# Put your Supabase connection strings in .env (see .env.example), then:
+#   docker compose --profile setup run --rm migrate     # apply migrations
+#   docker compose --profile setup run --rm bootstrap   # create the first HR login
+#   docker compose up --build                           # start the app
+services:
+  app:
+    build: .
+    command: npm run dev
+    env_file: .env
+    environment:
+      APP_TIMEZONE: Asia/Colombo
+      TZ: Asia/Colombo
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+
+  migrate:
+    profiles: ["setup"]
+    build: .
+    command: npx prisma migrate deploy
+    env_file: .env
+    restart: "no"
+
+  bootstrap:
+    profiles: ["setup"]
+    build: .
+    command: npm run bootstrap
+    env_file: .env
+    restart: "no"

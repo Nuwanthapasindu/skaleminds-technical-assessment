@@ -1,0 +1,254 @@
+// Leave Management System data model.
+//
+// Enum-like columns are plain strings guarded by CHECK constraints in the
+// migration (Prisma cannot express CHECKs, partial or functional indexes; those
+// live in the migration SQL). Table and column names stay snake_case.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  teams     Team[]
+  employees Employee[]
+
+  @@map("departments")
+}
+
+model Team {
+  id           Int        @id @default(autoincrement())
+  departmentId Int        @map("department_id")
+  name         String
+  managerId    Int?       @map("manager_id")
+  location     String?
+  department   Department @relation(fields: [departmentId], references: [id])
+  manager      Employee?  @relation("TeamManager", fields: [managerId], references: [id])
+  members      Employee[] @relation("TeamMembers")
+
+  @@unique([departmentId, name])
+  @@map("teams")
+}
+
+model Employee {
+  id                 Int         @id @default(autoincrement())
+  empNo              String      @unique @map("emp_no")
+  name               String
+  email              String?
+  departmentId       Int?        @map("department_id")
+  teamId             Int?        @map("team_id")
+  designation        String?
+  location           String?
+  joinDate           DateTime    @map("join_date") @db.Date
+  employmentType     String      @default("permanent") @map("employment_type")
+  reportingManagerId Int?        @map("reporting_manager_id")
+  accessRole         String      @default("employee") @map("access_role")
+  active             Boolean     @default(true)
+
+  department       Department? @relation(fields: [departmentId], references: [id])
+  team             Team?       @relation("TeamMembers", fields: [teamId], references: [id])
+  reportingManager Employee?   @relation("ReportsTo", fields: [reportingManagerId], references: [id])
+  directReports    Employee[]  @relation("ReportsTo")
+  managedTeams     Team[]      @relation("TeamManager")
+
+  credentials      Credential?
+  sessions         Session[]
+  requests         LeaveRequest[]   @relation("Requester")
+  overrides        LeaveRequest[]   @relation("Overrider")
+  ledgerEntries    LedgerEntry[]    @relation("LedgerEmployee")
+  ledgerCreated    LedgerEntry[]    @relation("LedgerCreator")
+  stepsAssigned    ApprovalStep[]   @relation("StepApprover")
+  stepsActed       ApprovalStep[]   @relation("StepActor")
+  emails           EmailOutbox[]
+  importBatches    ImportBatch[]
+  auditEntries     AuditLog[]
+
+  @@index([reportingManagerId], map: "employees_manager")
+  @@index([departmentId, teamId], map: "employees_dept_team")
+  @@map("employees")
+}
+
+model Holiday {
+  date DateTime @id @db.Date
+  name String
+
+  @@map("holidays")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
+
+model LeaveRequest {
+  id            Int       @id @default(autoincrement())
+  ref           String    @unique
+  employeeId    Int       @map("employee_id")
+  leaveType     String    @map("leave_type")
+  fromDate      DateTime  @map("from_date") @db.Date
+  toDate        DateTime  @map("to_date") @db.Date
+  halfDay       Boolean   @default(false) @map("half_day")
+  requestedDays Decimal   @map("requested_days") @db.Decimal(5, 1)
+  reason        String?
+  status        String    @default("pending")
+  currentStep   Int       @default(1) @map("current_step")
+  shortNotice   Boolean   @default(false) @map("short_notice")
+  overrideById  Int?      @map("override_by")
+  overrideAt    DateTime? @map("override_at") @db.Timestamptz(6)
+  proofRequired Boolean   @default(false) @map("proof_required")
+  proofReceived Boolean   @default(false) @map("proof_received")
+  paidDays      Decimal?  @map("paid_days") @db.Decimal(5, 1)
+  noPayDays     Decimal?  @map("no_pay_days") @db.Decimal(5, 1)
+  submittedAt   DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(6)
+
+  employee   Employee       @relation("Requester", fields: [employeeId], references: [id])
+  overrideBy Employee?      @relation("Overrider", fields: [overrideById], references: [id])
+  steps      ApprovalStep[]
+  ledger     LedgerEntry[]
+
+  @@index([employeeId, status], map: "requests_emp")
+  @@index([fromDate, toDate], map: "requests_dates")
+  @@map("leave_requests")
+}
+
+model LedgerEntry {
+  id         Int      @id @default(autoincrement())
+  employeeId Int      @map("employee_id")
+  year       Int
+  leaveType  String   @map("leave_type")
+  kind       String
+  days       Decimal  @db.Decimal(5, 1)
+  source     String   @default("system")
+  requestId  Int?     @map("request_id")
+  note       String?
+  createdById Int?    @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  employee  Employee      @relation("LedgerEmployee", fields: [employeeId], references: [id])
+  request   LeaveRequest? @relation(fields: [requestId], references: [id])
+  createdBy Employee?     @relation("LedgerCreator", fields: [createdById], references: [id])
+
+  @@index([employeeId, year, leaveType], map: "ledger_lookup")
+  @@map("ledger")
+}
+
+model ApprovalStep {
+  id         Int       @id @default(autoincrement())
+  requestId  Int       @map("request_id")
+  stepNo     Int       @map("step_no")
+  approverId Int       @map("approver_id")
+  decision   String    @default("pending")
+  actedById  Int?      @map("acted_by")
+  onBehalf   Boolean   @default(false) @map("on_behalf")
+  override   Boolean   @default(false)
+  comment    String?
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(6)
+
+  request  LeaveRequest @relation(fields: [requestId], references: [id])
+  approver Employee     @relation("StepApprover", fields: [approverId], references: [id])
+  actedBy  Employee?    @relation("StepActor", fields: [actedById], references: [id])
+
+  @@unique([requestId, stepNo])
+  @@index([approverId, decision], map: "steps_approver")
+  @@map("approval_steps")
+}
+
+model EmailOutbox {
+  id         Int       @id @default(autoincrement())
+  employeeId Int?      @map("employee_id")
+  subject    String
+  body       String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt     DateTime? @map("sent_at") @db.Timestamptz(6)
+
+  employee Employee? @relation(fields: [employeeId], references: [id])
+
+  @@map("email_outbox")
+}
+
+// A structure-upload dry run, kept until HR confirms or discards it.
+model ImportBatch {
+  id         Int       @id @default(autoincrement())
+  uploadedBy Int       @map("uploaded_by")
+  filename   String
+  sha256     String
+  status     String    @default("previewed")
+  summary    Json      @default("{}")
+  payload    Json?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  appliedAt  DateTime? @map("applied_at") @db.Timestamptz(6)
+
+  uploader Employee @relation(fields: [uploadedBy], references: [id])
+
+  @@map("import_batches")
+}
+
+model Credential {
+  employeeId         Int       @id @map("employee_id")
+  passwordHash       String    @map("password_hash")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  failedAttempts     Int       @default(0) @map("failed_attempts")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(6)
+  passwordChangedAt  DateTime  @default(now()) @map("password_changed_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("credentials")
+}
+
+// Only the SHA-256 of the session token is stored.
+model Session {
+  idHash        String    @id @map("id_hash")
+  employeeId    Int       @map("employee_id")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  absExpiresAt  DateTime  @map("abs_expires_at") @db.Timestamptz(6)
+  ip            String?
+  userAgent     String?   @map("user_agent")
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId], map: "sessions_employee")
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id             BigInt   @id @default(autoincrement())
+  identifierHash String   @map("identifier_hash")
+  ip             String
+  success        Boolean
+  at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([identifierHash, at], map: "login_attempts_ident")
+  @@index([ip, at], map: "login_attempts_ip")
+  @@map("login_attempts")
+}
+
+// Append-only: the app role may only INSERT and SELECT (see the migration).
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    Int?     @map("actor_id")
+  action     String
+  targetType String?  @map("target_type")
+  targetId   String?  @map("target_id")
+  detail     Json     @default("{}")
+  ip         String?
+  at         DateTime @default(now()) @db.Timestamptz(6)
+
+  actor Employee? @relation(fields: [actorId], references: [id])
+
+  @@index([at(sort: Desc)], map: "audit_log_at")
+  @@index([actorId, at(sort: Desc)], map: "audit_log_actor")
+  @@map("audit_log")
+}

@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* Design tokens. Light by default, dark via the OS preference. */
+:root {
+  --background: #f6f7fb;
+  --foreground: #12172b;
+  --surface: #ffffff;
+  --surface-2: #f0f2f8;
+  --border: #e2e5ef;
+  --muted: #5d6580;
+  --primary: #3b4fd8;
+  --primary-hover: #2f40b8;
+  --primary-soft: #e8ebfc;
+  --primary-fg: #ffffff;
+  --danger: #c4314b;
+  --danger-soft: #fbe9ed;
+  --success: #17803d;
+  --success-soft: #e3f4ea;
+  --warning: #a35a00;
+  --warning-soft: #fdf0dc;
+  --ring: #8a97f0;
+
+  /* Leave types: slots 1, 2, 3 and 7 of the validated categorical palette
+     (CVD separation and normal-vision floor pass in both modes). Orange and aqua
+     sit below 3:1 on the light surface, so every chart ships legend labels and a table view. */
+  --c-annual: #257de0;
+  --c-casual: #f47230;
+  --c-medical: #00b894;
+  --c-nopay: #6a4ce2;
+  --c-ok: #2f9e63;
+  --c-grid: #e6e9f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0d1020;
+    --foreground: #e8eaf6;
+    --surface: #161a2e;
+    --surface-2: #1d2238;
+    --border: #2a3050;
+    --muted: #9aa3c4;
+    --primary: #7b8cff;
+    --primary-hover: #94a1ff;
+    --primary-soft: #232a55;
+    --primary-fg: #0d1020;
+    --danger: #ff7a90;
+    --danger-soft: #3a1c27;
+    --success: #5fd391;
+    --success-soft: #153324;
+    --warning: #f3b660;
+    --warning-soft: #3a2a12;
+    --ring: #5f6fd8;
+
+    --c-annual: #338ced;
+    --c-casual: #e76624;
+    --c-medical: #00a888;
+    --c-nopay: #9887ef;
+    --c-ok: #55c58a;
+    --c-grid: #2a3050;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-fg: var(--primary-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-ring: var(--ring);
+  --color-annual: var(--c-annual);
+  --color-casual: var(--c-casual);
+  --color-medical: var(--c-medical);
+  --color-nopay: var(--c-nopay);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Respect users who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes skeleton {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeleton {
+  background: var(--surface-2);
+  border-radius: 0.5rem;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
