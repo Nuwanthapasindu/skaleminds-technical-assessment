@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
@@ -70,7 +70,8 @@ const staff = (n: number, mgr: string | null = "Ruwan Jayasinghe") => [
 ];
 const sheetOf = (...rows: (string | number | null)[][]) => ({ "Leave Balances": [HEADER, ...rows] });
 
-describe("real workbook (docs/Leave Balances 2026.xlsx)", () => {
+// The workbook holds employee data and is not committed; these run when you have a copy.
+describe.skipIf(!existsSync(REAL))("real workbook (docs/Leave Balances 2026.xlsx)", () => {
   it("parses 130 employees in 8 departments and 13 teams with zero reconciliation differences", async () => {
     const parsed = await parseWorkbook(new Uint8Array(readFileSync(REAL)));
     expect(parsed.errors).toEqual([]);

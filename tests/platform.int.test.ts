@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../src/lib/db";
 import { createPrismaClient } from "../src/lib/db";
@@ -20,10 +21,14 @@ import {
   asActor,
   byName,
   importWorkbook,
+  WORKBOOK,
   resetDatabase,
   seedBootstrapHr,
   testClient,
 } from "./helpers";
+
+// Every suite below builds on the real workbook, which is not committed.
+const hasWorkbook = existsSync(WORKBOOK);
 
 let db: PrismaClient;
 let hrId: number;
@@ -39,7 +44,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-describe("structure upload (real workbook)", () => {
+describe.skipIf(!hasWorkbook)("structure upload (real workbook)", () => {
   it("only the HR manager can upload", async () => {
     const emp = { id: 999, accessRole: "gm" };
     const r = await previewStructure(emp, "x.xlsx", new Uint8Array([1, 2, 3]), TODAY, db);
@@ -109,7 +114,7 @@ describe("structure upload (real workbook)", () => {
   });
 });
 
-describe("authentication", () => {
+describe.skipIf(!hasWorkbook)("authentication", () => {
   const ip = "10.0.0.1";
 
   it("signs in with a temporary password and forces a change", async () => {
@@ -177,7 +182,7 @@ describe("authentication", () => {
   });
 });
 
-describe("leave workflow and authorization", () => {
+describe.skipIf(!hasWorkbook)("leave workflow and authorization", () => {
   let prabath: Awaited<ReturnType<typeof byName>>;
   let chamika: typeof prabath;
   let ruwan: typeof prabath;
@@ -367,7 +372,7 @@ describe("leave workflow and authorization", () => {
   });
 });
 
-describe("dashboard scope", () => {
+describe.skipIf(!hasWorkbook)("dashboard scope", () => {
   it("an employee sees only their own data", async () => {
     const e = await byName(db, "Prabath Rathnayake");
     const d = await loadDashboard({ id: e.id, name: e.name, accessRole: "employee", isManager: false }, { departmentId: 1 }, TODAY, db);
@@ -413,7 +418,7 @@ describe("dashboard scope", () => {
   });
 });
 
-describe("database privileges (least privilege role)", () => {
+describe.skipIf(!hasWorkbook)("database privileges (least privilege role)", () => {
   it("the app role cannot delete audit rows or change the schema, but can do normal work", async () => {
     await db.$executeRawUnsafe(`ALTER ROLE leave_app WITH LOGIN PASSWORD 'app-role-test-pw-1'`);
     const url = new URL(process.env.TEST_DATABASE_URL!);

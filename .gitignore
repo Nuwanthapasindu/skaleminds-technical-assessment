@@ -43,3 +43,6 @@ next-env.d.ts
 
 # generated Prisma client
 /src/generated/
+
+# employee data workbooks stay out of the repository
+*.xlsx

@@ -70,9 +70,10 @@ A short tour:
 
 1. As `EMP9001`, request a day of casual leave and note the preview of balance and approver.
 2. As `EMP1007`, approve it under **Approvals**, then find it under **Leave history**.
-3. As `EMP1002`, open **Company structure** and upload
-   `docs/Leave Balances 2026.xlsx`. You get a preview and a balance check before
-   anything is saved.
+3. As `EMP1002`, open **Company structure**. If you have the company workbook (sheets
+   "Leave Balances" and "Departments"), upload it to get a preview and a balance check
+   before anything is saved. The workbook holds employee data, so it is not in this
+   repository.
 
 The demo password is public. Never seed a database that will hold real staff.
 
@@ -123,6 +124,9 @@ npm test          # unit tests, no database
 npm run lint
 npm run typecheck
 ```
+
+Tests that need the workbook are skipped unless a copy is at
+`docs/Leave Balances 2026.xlsx`. That includes all the integration tests.
 
 Integration tests **wipe tables**, so give them their own local database. They refuse
 any host other than this machine.
