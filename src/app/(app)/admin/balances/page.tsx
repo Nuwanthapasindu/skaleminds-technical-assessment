@@ -26,7 +26,7 @@ export default async function AllBalancesPage({ searchParams }: PageProps<"/admi
     <>
       <PageHeader title="All balances" description={`Remaining leave for every active employee, ${year}. Computed from entitlement rules and the ledger.`} />
       <form method="get" className="mb-4 flex items-center gap-2">
-        <Select name="dept" defaultValue={dept ? String(dept) : ""} aria-label="Department" className="w-56">
+        <Select name="dept" defaultValue={dept ? String(dept) : ""} aria-label="Department" className="w-56!">
           <option value="">All departments</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>

@@ -49,8 +49,8 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
         description="Set work emails, reset passwords and deactivate leavers. Everyone can sign in with their employee number until an email is added."
       />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
-        <Input name="q" defaultValue={q} placeholder="Search name, emp no or email" aria-label="Search" className="w-64" maxLength={100} />
-        <Select name="dept" defaultValue={dept ? String(dept) : ""} aria-label="Department" className="w-48">
+        <Input name="q" defaultValue={q} placeholder="Search name, emp no or email" aria-label="Search" className="w-64!" maxLength={100} />
+        <Select name="dept" defaultValue={dept ? String(dept) : ""} aria-label="Department" className="w-48!">
           <option value="">All departments</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>

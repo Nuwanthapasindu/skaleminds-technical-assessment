@@ -91,7 +91,7 @@ function OrgView({ org, year }: { org: OrgSection; year: number }) {
           <p className="text-sm text-muted">{org.scopeLabel}</p>
         </div>
         <form method="get" className="flex flex-wrap items-center gap-2">
-          <Select name="dept" defaultValue={org.filters.departmentId ? String(org.filters.departmentId) : ""} aria-label="Department" className="w-48">
+          <Select name="dept" defaultValue={org.filters.departmentId ? String(org.filters.departmentId) : ""} aria-label="Department" className="w-48!">
             <option value="">All departments</option>
             {org.options.departments.map((d) => (
               <option key={d.id} value={d.id}>
@@ -99,7 +99,7 @@ function OrgView({ org, year }: { org: OrgSection; year: number }) {
               </option>
             ))}
           </Select>
-          <Select name="team" defaultValue={org.filters.teamId ? String(org.filters.teamId) : ""} aria-label="Team" className="w-48">
+          <Select name="team" defaultValue={org.filters.teamId ? String(org.filters.teamId) : ""} aria-label="Team" className="w-48!">
             <option value="">All teams</option>
             {org.options.departments.map((d) => (
               <optgroup key={d.id} label={d.name}>
