@@ -4,6 +4,11 @@ A web app for ABC Technologies (150 staff) that replaces an HR Excel workbook an
 approval emails. Staff request leave, approvers decide, and everyone can see their
 own balance.
 
+**Live demo:** <https://skaleminds-technical-assessment.vercel.app> (sign in with a
+[demo account](#try-it))
+
+![HR manager dashboard](docs/images/hr-dashboard.png)
+
 **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7,
 PostgreSQL (hosted on Supabase), Vitest, Recharts.
 
@@ -24,6 +29,52 @@ Main leave rules:
 - Annual leave needs 3 working days' notice unless the HR manager or GM overrides it.
 - A request of more than 5 working days also needs the HR manager.
 - Days beyond the balance are recorded as no-pay leave.
+
+## How it works
+
+### Leave request and approval
+
+```mermaid
+flowchart TD
+    A(["Sign in"]) --> B{"Temporary password?"}
+    B -- yes --> C["Choose a new password"]
+    B -- no --> D["Dashboard for your role"]
+    C --> D
+    D --> E["Pick leave type and dates"]
+    E --> F["Live preview: working days, balance, approvers"]
+    F --> G["Submit: status is Pending"]
+    G --> H{"Reporting manager decides"}
+    G -- "employee cancels while pending" --> X["Cancelled"]
+    H -- reject --> R["Rejected"]
+    H -- approve --> I{"Over 5 working days<br/>or short notice?"}
+    I -- no --> K["Approved: balance deducted,<br/>any excess is no-pay"]
+    I -- yes --> J{"HR manager decides"}
+    J -- reject --> R
+    J -- approve --> K
+    K --> L["Leave history for managers, HR and GM"]
+    R --> L
+    X --> L
+```
+
+- Short-notice annual leave also needs an **override** by the HR manager or GM before
+  it can be approved.
+- The HR manager can decide on behalf of an absent approver.
+- For the HR manager's own leave, the GM takes the second step. No second step is added
+  if that person is already the first approver.
+
+### HR administration
+
+```mermaid
+flowchart LR
+    HR(["HR manager"]) --> U["Upload company workbook"]
+    U --> V["Safety checks and validation"]
+    V --> P{"Preview and balance<br/>check correct?"}
+    P -- confirm --> S["Departments, teams, employees,<br/>balances and logins saved"]
+    P -- "discard or errors" --> N["Nothing is saved"]
+    HR --> M["Reset passwords,<br/>activate or deactivate accounts"]
+    HR --> HO["Manage public holidays"]
+    HR --> AD["Adjust leave balances"]
+```
 
 ## Run it locally
 
@@ -57,16 +108,16 @@ npm run dev          # http://localhost:3000
 
 ## Try it
 
-Sign in with an employee number. These are dummy passwords for local testing. The HR
-account comes from `npm run bootstrap` (`HR_BOOTSTRAP_PASSWORD` in `.env`), the others
-from `npm run seed:demo`:
+Sign in with an employee number, on the live demo or on your own copy. These are dummy
+passwords. Locally, the HR account comes from `npm run bootstrap`
+(`HR_BOOTSTRAP_PASSWORD` in `.env`) and the others from `npm run seed:demo`.
 
 | Role | Employee number | Password |
 | --- | --- | --- |
 | Employee | `EMP9001` | `Demo@Leave2026` |
 | Reporting manager of EMP9001 | `EMP1007` | `Demo@Leave2026` |
 | General manager | `EMP1001` | `Demo@Leave2026` |
-| HR manager | `EMP1002` | `Password@1234` (you are asked to choose a new one at first sign-in) |
+| HR manager | `EMP1002` | `Password@1234` (a fresh local setup asks you to change it at first sign-in) |
 
 A short tour:
 
