@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth/dal";
-import { canManageHolidays, canManageUsers, canViewAllBalances, canViewStructure } from "@/lib/auth/policy";
+import { canManageHolidays, canManageUsers, canViewAllBalances, canViewLeaveHistory, canViewStructure } from "@/lib/auth/policy";
 import { countPendingFor } from "@/lib/queries";
 import { NavLink } from "@/components/nav-link";
 import { logoutAction } from "../account/password/actions";
@@ -36,6 +36,7 @@ export async function AppNav() {
             Approvals
           </NavLink>
         ) : null}
+        {canViewLeaveHistory(user) ? <NavLink href="/leave-history">Leave history</NavLink> : null}
         {canViewStructure(user) || canViewAllBalances(user) || canManageUsers(user) || canManageHolidays(user) ? (
           <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted lg:block">Administration</p>
         ) : null}

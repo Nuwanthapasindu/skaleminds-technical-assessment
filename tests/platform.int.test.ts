@@ -4,7 +4,7 @@ import { createPrismaClient } from "../src/lib/db";
 import { attemptLogin } from "../src/lib/auth/login";
 import { revokeSession, validateSession } from "../src/lib/auth/session-store";
 import { applyStructure, previewStructure } from "../src/lib/structure-import/service";
-import { getBalanceSummary, loadPerson, getRequestForUser, listApprovalsFor } from "../src/lib/queries";
+import { getBalanceSummary, loadPerson, getRequestForUser, listApprovalsFor, listRequestHistory } from "../src/lib/queries";
 import { loadDashboard } from "../src/lib/dashboard";
 import {
   adjustBalance,
@@ -317,6 +317,34 @@ describe("leave workflow and authorization", () => {
     expect((await adjustBalance(asActor(lalith), input, db)).ok).toBe(false);
     expect((await adjustBalance(asActor(ruwan), input, db)).ok).toBe(true);
     expect((await adjustBalance(asActor(ruwan), { ...input, note: "" }, db)).ok).toBe(false);
+  });
+
+  it("history is organisation-wide for HR and GM, own reporting line for managers, empty for employees", async () => {
+    const viewer = (e: typeof prabath, isManager: boolean) => ({ ...asActor(e), isManager });
+    const total = await db.leaveRequest.count();
+    const sum = (c: Record<string, number>) => Object.values(c).reduce((a, n) => a + n, 0);
+
+    for (const boss of [ruwan, lalith]) {
+      expect(sum((await listRequestHistory(viewer(boss, true), {}, db)).counts)).toBe(total);
+    }
+
+    const mine = await listRequestHistory(viewer(chamika, true), {}, db);
+    expect(mine.rows.some((r) => r.employeeId === prabath.id && r.status === "approved")).toBe(true);
+    expect(mine.rows.some((r) => r.employeeId === chamika.id)).toBe(false);
+    const approved = mine.rows.find((r) => r.employeeId === prabath.id && r.steps[0]?.comment === "Enjoy");
+    expect(approved?.steps[0]).toMatchObject({ decision: "approved", actedByName: chamika.name });
+
+    const other = await listRequestHistory(viewer(sunil, true), {}, db);
+    expect(other.rows.some((r) => r.employeeId === prabath.id)).toBe(false);
+
+    const none = await listRequestHistory(viewer(prabath, false), {}, db);
+    expect(none.rows).toEqual([]);
+    expect(sum(none.counts)).toBe(0);
+
+    const only = await listRequestHistory(viewer(ruwan, false), { status: "cancelled", page: 99 }, db);
+    expect(only.page).toBe(only.pages);
+    expect(only.rows.length).toBe(only.counts.cancelled);
+    expect(only.rows.every((r) => r.status === "cancelled")).toBe(true);
   });
 
   it("approvals list shows only the approver's turn; HR sees others as on-behalf", async () => {

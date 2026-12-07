@@ -13,7 +13,7 @@ import {
   type Settings,
 } from "@/lib/leave-core";
 import { employeeScope } from "@/lib/scope";
-import type { DataScope } from "@/lib/auth/policy";
+import { dataScope, type DataScope } from "@/lib/auth/policy";
 
 // ---------------------------------------------------------------------------
 // Reference data
@@ -344,6 +344,102 @@ export async function countPendingFor(
      WHERE r.status = 'pending' AND s.decision = 'pending' AND r.employee_id <> ${user.id}
        AND (s.approver_id = ${user.id} OR ${user.accessRole === "hr_manager"}::boolean)`);
   return rows[0]?.n ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// History (managers, HR manager, GM)
+// ---------------------------------------------------------------------------
+
+export const HISTORY_PAGE_SIZE = 50;
+export const HISTORY_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
+
+export interface HistoryStep {
+  stepNo: number;
+  approverName: string;
+  decision: string;
+  actedByName: string | null;
+  onBehalf: boolean;
+  override: boolean;
+  comment: string | null;
+  decidedAt: string | null;
+}
+
+export interface HistoryRow extends RequestRow {
+  steps: HistoryStep[];
+}
+
+export interface RequestHistory {
+  rows: HistoryRow[];
+  /** Totals by status across everything the viewer may see, not just this page. */
+  counts: Record<(typeof HISTORY_STATUSES)[number], number>;
+  page: number;
+  pages: number;
+}
+
+const historyInclude = {
+  employee: requestInclude.employee,
+  steps: {
+    include: { approver: { select: { id: true, name: true } }, actedBy: { select: { name: true } } },
+    orderBy: { stepNo: "asc" },
+  },
+} satisfies Prisma.LeaveRequestInclude;
+
+/**
+ * Every request the viewer oversees, in any status, newest first. HR and the GM
+ * see the organisation. A manager sees their reporting line plus anything they
+ * were an approver on, never their own (that is "My requests"). Employees get
+ * nothing.
+ */
+export async function listRequestHistory(
+  user: { id: number; accessRole: AccessRole; isManager: boolean },
+  filter: { status?: (typeof HISTORY_STATUSES)[number]; page?: number } = {},
+  db: Db = getDb(),
+): Promise<RequestHistory> {
+  const counts = { pending: 0, approved: 0, rejected: 0, cancelled: 0 };
+  const scope = dataScope(user);
+  if (scope === "self") return { rows: [], counts, page: 1, pages: 1 };
+
+  const visible =
+    scope === "org"
+      ? Prisma.sql`TRUE`
+      : Prisma.sql`r.employee_id <> ${user.id}
+          AND (${employeeScope(scope, "e", user.id)}
+               OR EXISTS (SELECT 1 FROM approval_steps x WHERE x.request_id = r.id AND x.approver_id = ${user.id}))`;
+  const source = Prisma.sql`FROM leave_requests r JOIN employees e ON e.id = r.employee_id WHERE ${visible}`;
+
+  const grouped = await db.$queryRaw<{ status: keyof typeof counts; n: number }[]>(
+    Prisma.sql`SELECT r.status, count(*)::int AS n ${source} GROUP BY r.status`,
+  );
+  for (const g of grouped) counts[g.status] = g.n;
+
+  const total = filter.status ? counts[filter.status] : Object.values(counts).reduce((a, n) => a + n, 0);
+  const pages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.trunc(filter.page ?? 1) || 1), pages);
+
+  const ids = await db.$queryRaw<{ id: number }[]>(Prisma.sql`
+    SELECT r.id ${source} ${filter.status ? Prisma.sql`AND r.status = ${filter.status}` : Prisma.empty}
+     ORDER BY r.submitted_at DESC, r.id DESC
+     LIMIT ${HISTORY_PAGE_SIZE} OFFSET ${(page - 1) * HISTORY_PAGE_SIZE}`);
+  const found = await db.leaveRequest.findMany({
+    where: { id: { in: ids.map((r) => r.id) } },
+    include: historyInclude,
+    orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+  });
+
+  const rows = found.map((r) => ({
+    ...mapRequest(r),
+    steps: r.steps.map((s) => ({
+      stepNo: s.stepNo,
+      approverName: s.approver.name,
+      decision: s.decision,
+      actedByName: s.actedBy?.name ?? null,
+      onBehalf: s.onBehalf,
+      override: s.override,
+      comment: s.comment,
+      decidedAt: s.decidedAt ? s.decidedAt.toISOString() : null,
+    })),
+  }));
+  return { rows, counts, page, pages };
 }
 
 export interface OverlapRow {

@@ -153,7 +153,7 @@ export function TableWrap({ children }: { children: ReactNode }) {
 
 export const tableClass = "w-full text-left text-sm";
 export const thClass = "whitespace-nowrap border-b border-border bg-surface-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted";
-export const tdClass = "border-b border-border px-4 py-3 align-top last:border-b-0";
+export const tdClass = "border-b border-border px-4 py-3 align-top [tr:last-child>&]:border-b-0";
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cx("skeleton", className)} aria-hidden="true" />;

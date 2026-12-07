@@ -22,6 +22,9 @@ export const canOverrideNotice = (u: Actor) => isHr(u) || isGm(u);
 
 export type DataScope = "org" | "team" | "self";
 
+/** Anyone who oversees other people's leave. */
+export const canViewLeaveHistory = (u: Actor) => isHr(u) || isGm(u) || u.isManager;
+
 /** How wide a user's read access to leave data is. */
 export function dataScope(u: Actor): DataScope {
   if (isHr(u) || isGm(u)) return "org";
